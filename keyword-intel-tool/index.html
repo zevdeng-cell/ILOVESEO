@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I ❤️ SEO</title>
+  <meta name="description" content="输入网页 URL，抓取页面元信息并回填真实关键词搜索量、CPC、竞争度与搜索意图。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">I ❤️ SEO</p>
+        <h1>I ❤️ SEO</h1>
+        <p class="hero-text">
+          这个工具会先抓取目标页面的标题、描述、H1 与最终 URL，再通过 DataForSEO 回填真实月搜索量、
+          Google Ads CPC、竞争度，并补充搜索意图。
+        </p>
+        <div class="hero-badges">
+          <span>页面级分析</span>
+          <span>真实搜索量</span>
+          <span>真实 CPC</span>
+          <span>搜索意图</span>
+        </div>
+      </div>
+      <aside class="hero-note">
+        <h2>当前工作流</h2>
+        <ol>
+          <li>输入网页 URL</li>
+          <li>服务端抓网页元信息</li>
+          <li>调用 DataForSEO 关键词接口</li>
+          <li>合并搜索意图并输出结果</li>
+        </ol>
+        <p>部署后直接在线可用。API 密钥保存在服务端环境变量，不暴露到浏览器。</p>
+      </aside>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel">
+        <div class="panel-head">
+          <p class="eyebrow">Input</p>
+          <h2>网页分析参数</h2>
+        </div>
+        <form id="analysisForm" class="analysis-form">
+          <label class="field field-wide">
+            <span>目标网页 URL</span>
+            <input id="targetUrl" name="targetUrl" type="url" placeholder="https://example.com/product-page" required />
+          </label>
+
+          <label class="field">
+            <span>分析范围</span>
+            <select id="targetType" name="targetType">
+              <option value="page">当前页面</option>
+              <option value="site">整个站点</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>返回词数</span>
+            <select id="limit" name="limit">
+              <option value="20">20</option>
+              <option value="30" selected>30</option>
+              <option value="50">50</option>
+              <option value="80">80</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>地区</span>
+            <input id="locationName" name="locationName" type="text" value="United States" />
+          </label>
+
+          <label class="field">
+            <span>语言</span>
+            <input id="languageName" name="languageName" type="text" value="English" />
+          </label>
+
+          <label class="field field-wide">
+            <span>API Endpoint</span>
+            <input id="apiBaseUrl" name="apiBaseUrl" type="text" placeholder="留空时默认使用同域 /api/analyze，例如 https://your-app.vercel.app" />
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="analyzeButton">开始分析</button>
+            <button type="button" class="btn btn-secondary" id="fillSample">填入示例</button>
+            <button type="button" class="btn btn-ghost" id="exportCsv" disabled>导出 CSV</button>
+          </div>
+        </form>
+
+        <div class="status-box" id="statusBox" data-state="idle">
+          等待输入。部署后请先配置 `DATAFORSEO_LOGIN` 与 `DATAFORSEO_PASSWORD`。
+        </div>
+        <p class="helper-text">
+          如果你是直接打开本地 `index.html`，这里不会自动拥有后端。要么把整个项目部署到支持 serverless 的平台，要么在这里填写后端服务地址。
+        </p>
+      </section>
+
+      <section class="panel crawl-panel">
+        <div class="panel-head">
+          <p class="eyebrow">Crawl Snapshot</p>
+          <h2>页面抓取结果</h2>
+        </div>
+        <dl class="snapshot-grid" id="snapshotGrid">
+          <div>
+            <dt>最终 URL</dt>
+            <dd>尚未分析</dd>
+          </div>
+          <div>
+            <dt>页面标题</dt>
+            <dd>尚未分析</dd>
+          </div>
+          <div>
+            <dt>Meta Description</dt>
+            <dd>尚未分析</dd>
+          </div>
+          <div>
+            <dt>首个 H1</dt>
+            <dd>尚未分析</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="metrics-row" id="metricsRow">
+        <article class="metric-card">
+          <span>关键词数量</span>
+          <strong id="metricCount">0</strong>
+          <p>返回的有效关键词结果</p>
+        </article>
+        <article class="metric-card">
+          <span>平均搜索量</span>
+          <strong id="metricVolume">0</strong>
+          <p>关键词月搜索量均值</p>
+        </article>
+        <article class="metric-card">
+          <span>平均 CPC</span>
+          <strong id="metricCpc">$0.00</strong>
+          <p>Google Ads 平均点击成本</p>
+        </article>
+        <article class="metric-card">
+          <span>高竞争占比</span>
+          <strong id="metricCompetition">0%</strong>
+          <p>竞争度大于等于 70 的词占比</p>
+        </article>
+      </section>
+
+      <section class="panel notes-panel">
+        <div class="panel-head">
+          <p class="eyebrow">Notices</p>
+          <h2>接口说明</h2>
+        </div>
+        <ul class="notice-list" id="noticeList">
+          <li>结果将来自 DataForSEO，而不是本地估算。</li>
+          <li>搜索意图接口只支持部分语言，语言不支持时会跳过 intent 回填。</li>
+          <li>如果目标网页阻止抓取，页面快照可能不完整，但关键词接口仍可能返回结果。</li>
+        </ul>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="panel-head panel-head-inline">
+          <div>
+            <p class="eyebrow">Results</p>
+            <h2>搜索词入口列表</h2>
+          </div>
+          <div class="results-meta" id="resultsMeta">尚未分析</div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>关键词</th>
+                <th>入口判断</th>
+                <th>页面匹配</th>
+                <th>月搜索量</th>
+                <th>CPC</th>
+                <th>顶部出价</th>
+                <th>搜索意图</th>
+                <th>竞争度</th>
+                <th>更新时间</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr>
+                <td colspan="9" class="empty-cell">提交 URL 后，这里会显示真实关键词数据。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

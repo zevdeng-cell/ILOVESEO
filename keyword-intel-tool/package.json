@@ -1,0 +1,16 @@
+{
+  "name": "i-love-seo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Standalone keyword entry finder deployable to Vercel or Cloudflare.",
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "deploy:vercel": "vercel --prod",
+    "deploy:cloudflare": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.11.1"
+  }
+}

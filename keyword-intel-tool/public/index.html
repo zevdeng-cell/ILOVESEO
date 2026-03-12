@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I &#10084;&#65039; SEO</title>
+  <meta name="description" content="Input a page URL and return live keyword volume, CPC, competition, and search intent." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">I &#10084;&#65039; SEO</p>
+        <h1>I &#10084;&#65039; SEO</h1>
+        <p class="hero-text">
+          This tool fetches the target page title, description, H1, and final URL first, then calls DataForSEO
+          to fill live monthly search volume, Google Ads CPC, competition, and search intent.
+        </p>
+        <div class="hero-badges">
+          <span>Page-level analysis</span>
+          <span>Live search volume</span>
+          <span>Live CPC</span>
+          <span>Search intent</span>
+        </div>
+      </div>
+      <aside class="hero-note">
+        <h2>Flow</h2>
+        <ol>
+          <li>Enter a page URL</li>
+          <li>Fetch page metadata server-side</li>
+          <li>Call DataForSEO keyword APIs</li>
+          <li>Merge keyword intent and return results</li>
+        </ol>
+        <p>After deployment the tool works online. API credentials stay server-side and are not exposed in the browser.</p>
+      </aside>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel">
+        <div class="panel-head">
+          <p class="eyebrow">Input</p>
+          <h2>Analysis Parameters</h2>
+        </div>
+        <form id="analysisForm" class="analysis-form">
+          <label class="field field-wide">
+            <span>Target URL</span>
+            <input id="targetUrl" name="targetUrl" type="url" placeholder="https://example.com/product-page" required />
+          </label>
+
+          <label class="field">
+            <span>Scope</span>
+            <select id="targetType" name="targetType">
+              <option value="page">Current page</option>
+              <option value="site">Whole site</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Result limit</span>
+            <select id="limit" name="limit">
+              <option value="20">20</option>
+              <option value="30" selected>30</option>
+              <option value="50">50</option>
+              <option value="80">80</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Location</span>
+            <input id="locationName" name="locationName" type="text" value="United States" />
+          </label>
+
+          <label class="field">
+            <span>Language</span>
+            <input id="languageName" name="languageName" type="text" value="English" />
+          </label>
+
+          <label class="field field-wide">
+            <span>API Endpoint</span>
+            <input id="apiBaseUrl" name="apiBaseUrl" type="text" placeholder="Leave blank to use same-origin /api/analyze, for example https://your-app.vercel.app" />
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="analyzeButton">Analyze</button>
+            <button type="button" class="btn btn-secondary" id="fillSample">Load sample</button>
+            <button type="button" class="btn btn-ghost" id="exportCsv" disabled>Export CSV</button>
+          </div>
+        </form>
+
+        <div class="status-box" id="statusBox" data-state="idle">
+          Waiting for input. After deployment, configure `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD` first.
+        </div>
+        <p class="helper-text">
+          If you open a local `index.html` file directly, there is no backend by default. Deploy the full project or enter a live API base URL here.
+        </p>
+      </section>
+
+      <section class="panel crawl-panel">
+        <div class="panel-head">
+          <p class="eyebrow">Crawl Snapshot</p>
+          <h2>Page Fetch Result</h2>
+        </div>
+        <dl class="snapshot-grid" id="snapshotGrid">
+          <div><dt>Final URL</dt><dd>Not available</dd></div>
+          <div><dt>Page Title</dt><dd>Not available</dd></div>
+          <div><dt>Meta Description</dt><dd>Not available</dd></div>
+          <div><dt>First H1</dt><dd>Not available</dd></div>
+        </dl>
+      </section>
+
+      <section class="metrics-row" id="metricsRow">
+        <article class="metric-card"><span>Keyword count</span><strong id="metricCount">0</strong><p>Valid keyword rows returned</p></article>
+        <article class="metric-card"><span>Average volume</span><strong id="metricVolume">0</strong><p>Average monthly search volume</p></article>
+        <article class="metric-card"><span>Average CPC</span><strong id="metricCpc">$0.00</strong><p>Average Google Ads CPC</p></article>
+        <article class="metric-card"><span>High competition share</span><strong id="metricCompetition">0%</strong><p>Share of keywords with competition score &gt;= 70</p></article>
+      </section>
+
+      <section class="panel notes-panel">
+        <div class="panel-head">
+          <p class="eyebrow">Notices</p>
+          <h2>API Notes</h2>
+        </div>
+        <ul class="notice-list" id="noticeList">
+          <li>Results come from DataForSEO, not local estimates.</li>
+          <li>Search intent is only enriched for supported languages.</li>
+          <li>If a target page blocks crawling, the page snapshot can be partial while keyword data still returns.</li>
+        </ul>
+      </section>
+
+      <section class="panel results-panel">
+        <div class="panel-head panel-head-inline">
+          <div>
+            <p class="eyebrow">Results</p>
+            <h2>Keyword Entry List</h2>
+          </div>
+          <div class="results-meta" id="resultsMeta">Not analyzed yet</div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Keyword</th>
+                <th>Entry label</th>
+                <th>Page match</th>
+                <th>Monthly volume</th>
+                <th>CPC</th>
+                <th>Top bid</th>
+                <th>Intent</th>
+                <th>Competition</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody">
+              <tr><td colspan="9" class="empty-cell">Submit a URL to see live keyword data.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
